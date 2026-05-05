@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" onclick="toggleSidebar()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="logo" onclick="goHome()">
+                <i class="fab fa-youtube logo-icon"></i>
+                <span class="logo-text">YouTube</span>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search" oninput="handleLiveSearch(this.value)" onfocus="showSearchResults()" onblur="hideSearchResults()">
+                <button class="search-btn" onclick="performSearch()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div class="search-results" id="searchResults">
+                <div class="search-results-header" id="searchResultsHeader">Search Results</div>
+                <div class="search-results-list" id="searchResultsList"></div>
+                <div class="search-results-footer" id="searchResultsFooter" onclick="performSearch()">
+                    <i class="fas fa-arrow-right"></i> View all results
+                </div>
+            </div>
+            <button class="mic-btn" onclick="toggleVoiceSearch()"><i class="fas fa-microphone"></i></button>
+        </div>
+        <div class="header-right">
+            <button onclick="toggleTheme()" title="Dark Mode"><i class="fas fa-moon" id="themeIcon"></i></button>
+            <button id="uploadBtn" onclick="showUploadModal()" style="display: none;"><i class="fas fa-video"></i></button>
+            <button id="goLiveBtn" onclick="showGoLiveModal()" style="display: none;" title="Go Live"><i class="fas fa-broadcast-tower"></i></button>
+            <button id="notificationsBtn" onclick="showNotifications()" style="display: none;"><i class="fas fa-bell"></i></button>
+            <div class="auth-buttons" id="authButtons">
+                <button class="login-btn" onclick="showAuthModal('login')"><i class="fas fa-user"></i> Sign In</button>
+            </div>
+            <div class="user-menu" id="userMenu" style="display: none;">
+                <div class="user-avatar" id="userAvatar" onclick="toggleUserMenu()">U</div>
+                <div class="dropdown-menu" id="dropdownMenu">
+                    <div class="dropdown-header" id="userDropdownHeader">
+                        <div class="dropdown-avatar" id="dropdownAvatar">U</div>
+                        <div class="dropdown-user-info">
+                            <span id="dropdownUsername">User</span>
+                            <span id="dropdownEmail">email@example.com</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="dropdown-item" onclick="showMyChannel()"><i class="fas fa-user-circle"></i> Your Channel</div>
+                    <div class="dropdown-item" onclick="showMyVideos()"><i class="fas fa-play-circle"></i> My Videos</div>
+                    <div class="dropdown-item" onclick="showPlaylists()"><i class="fas fa-list"></i> Playlists</div>
+                    <div class="dropdown-item" onclick="showHistory()"><i class="fas fa-history"></i> Watch History</div>
+                    <div class="dropdown-item" onclick="showLikedVideos()"><i class="fas fa-thumbs-up"></i> Liked Videos</div>
+                    <hr>
+                    <div class="dropdown-item" onclick="showSettings()"><i class="fas fa-cog"></i> Settings</div>
+                    <div class="dropdown-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sign Out</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Auth Modal -->
+    <div class="modal" id="authModal">
+        <div class="modal-content auth-modal-content">
+            <span class="close" onclick="closeAuthModal()">&times;</span>
+            <div class="auth-header">
+                <i class="fab fa-youtube auth-logo"></i>
+                <h2 id="authTitle">Sign In</h2>
+            </div>
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <div class="form-group" id="usernameGroup" style="display: none;">
+                    <input type="text" id="username" placeholder="Channel name">
+                </div>
+                <div class="form-group">
+                    <input type="email" id="email" placeholder="Email" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="password" placeholder="Password" required>
+                </div>
+                <button type="submit" class="submit-btn" id="authSubmitBtn">Sign In</button>
+            </form>
+            <p class="auth-switch"><span id="authSwitchText">Don't have an account?</span> <a href="#" onclick="toggleAuthMode()"><span id="authSwitchLink">Sign Up</span></a></p>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content upload-modal-content">
+            <span class="close" onclick="closeUploadModal()">&times;</span>
+            <h2>Upload Video</h2>
+            <form id="uploadForm" onsubmit="handleUpload(event)">
+                <div class="form-group">
+                    <input type="text" id="videoTitle" placeholder="Video Title" required>
+                </div>
+                <div class="form-group">
+                    <textarea id="videoDescription" placeholder="Description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="file-upload">
+                        <input type="file" id="videoFile" accept="video/*" onchange="handleFileSelect(event)" required>
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span id="fileName">Select Video File</span>
+                    </label>
+                </div>
+                <div class="video-thumbnail-capture" id="videoThumbnailCapture" style="display: none;">
+                    <h4><i class="fas fa-image"></i> Video Thumbnail</h4>
+                    <div class="thumbnail-preview-container">
+                        <video id="thumbnailVideoPreview" muted></video>
+                        <canvas id="thumbnailCanvas" style="display: none;"></canvas>
+                        <img id="thumbnailPreview" alt="Thumbnail preview" style="display: none;">
+                    </div>
+                    <p>Capture a frame from video or upload custom thumbnail</p>
+                    <div class="thumbnail-controls">
+                        <input type="range" id="thumbnailSeek" min="0" max="100" value="0" oninput="seekThumbnail(this.value)">
+                        <button type="button" class="action-btn" onclick="captureThumbnail()">
+                            <i class="fas fa-camera"></i> Capture
+                        </button>
+                        <label class="action-btn custom-thumbnail-btn">
+                            <i class="fas fa-upload"></i> Upload
+                            <input type="file" id="customThumbnail" accept="image/*" onchange="handleCustomThumbnail(event)" style="display: none;">
+                        </label>
+                    </div>
+                    <input type="hidden" id="selectedThumbnail">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="videoIsLive">
+                        <span>Mark as Live Stream</span>
+                    </label>
+                </div>
+                <button type="submit" class="submit-btn">Upload Video</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Go Live Modal -->
+    <div class="modal" id="goLiveModal">
+        <div class="modal-content go-live-modal">
+            <span class="close" onclick="closeGoLiveModal()">&times;</span>
+            <h2><i class="fas fa-broadcast-tower"></i> Go Live</h2>
+            <form id="goLiveForm" onsubmit="startLiveStream(event)">
+                <div class="form-group">
+                    <input type="text" id="liveTitle" placeholder="Live Stream Title" required>
+                </div>
+                <div class="form-group">
+                    <textarea id="liveDescription" placeholder="Description (optional)"></textarea>
+                </div>
+                <div class="live-preview">
+                    <video id="livePreviewVideo" autoplay muted playsinline></video>
+                    <i class="fas fa-camera"></i>
+                    <p>Click "Start Camera" to preview your stream</p>
+                </div>
+                <div class="live-controls">
+                    <button type="button" class="action-btn" id="startCameraBtn" onclick="startCameraPreviewOnly()">
+                        <i class="fas fa-video"></i> Start Camera
+                    </button>
+                    <button type="button" class="action-btn" onclick="toggleCamera()">
+                        <i class="fas fa-camera" id="cameraIcon"></i> Camera
+                    </button>
+                    <button type="button" class="action-btn" onclick="toggleMic()">
+                        <i class="fas fa-microphone" id="micIcon"></i> Mic
+                    </button>
+                </div>
+                <input type="hidden" id="liveStreamId">
+                <input type="hidden" id="liveStreamKey">
+                <button type="submit" class="submit-btn live-btn">
+                    <i class="fas fa-broadcast-tower"></i> Start Live Stream
+                </button>
+            </form>
+            <div id="streamingControls" class="streaming-controls" style="display: none;">
+                <div class="streaming-status">
+                    <span class="streaming-indicator"><i class="fas fa-circle"></i> LIVE</span>
+                    <span id="streamingTime">00:00:00</span>
+                </div>
+                <div class="streaming-actions">
+                    <button class="action-btn" onclick="stopAndUploadLive()">
+                        <i class="fas fa-stop"></i> Stop & Upload
+                    </button>
+                    <button class="action-btn cancel-btn" onclick="cancelLiveStream()">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Viewer Page -->
+    <div class="live-viewer" id="liveViewer" style="display: none;">
+        <div class="live-header">
+            <button onclick="closeLiveViewer()"><i class="fas fa-arrow-left"></i></button>
+            <h3 id="liveViewerTitle">Live Stream</h3>
+        </div>
+        <div class="live-container">
+            <div class="live-video-section">
+                <div class="live-player">
+                    <video id="liveVideoPlayer" autoplay playsinline></video>
+                    <div class="live-badge-viewer"><i class="fas fa-circle"></i> LIVE</div>
+                    <div class="live-viewer-count"><i class="fas fa-eye"></i> <span id="liveViewerCount">0</span></div>
+                </div>
+                <div class="live-info">
+                    <h1 id="liveInfoTitle"></h1>
+                    <div class="live-channel-info">
+                        <div class="channel-icon" id="liveChannelIcon"></div>
+                        <div class="channel-text">
+                            <h3 id="liveChannelName"></h3>
+                            <p id="liveChannelSubs"></p>
+                        </div>
+                        <button class="subscribe-btn" id="liveSubscribeBtn" onclick="toggleLiveSubscribe()">Subscribe</button>
+                    </div>
+                    <div class="live-description" id="liveDescription"></div>
+                </div>
+            </div>
+            <div class="live-chat-section">
+                <div class="chat-header">Live Chat</div>
+                <div class="chat-messages" id="liveChatMessages"></div>
+                <div class="chat-input">
+                    <input type="text" id="liveChatInput" placeholder="Chat message..." onkeypress="sendLiveChat(event)">
+                    <button onclick="sendLiveChatMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div class="modal" id="shareModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeShareModal()">&times;</span>
+            <h2>Share</h2>
+            <div class="share-options">
+                <button class="share-btn" onclick="copyLink()"><i class="fas fa-link"></i><span>Copy Link</span></button>
+                <button class="share-btn" onclick="shareTwitter()"><i class="fab fa-twitter"></i><span>Twitter</span></button>
+                <button class="share-btn" onclick="shareFacebook()"><i class="fab fa-facebook"></i><span>Facebook</span></button>
+                <button class="share-btn" onclick="shareWhatsApp()"><i class="fab fa-whatsapp"></i><span>WhatsApp</span></button>
+                <button class="share-btn" onclick="showEmbed()"><i class="fas fa-code"></i><span>Embed</span></button>
+            </div>
+            <div class="share-link">
+                <input type="text" id="shareLink" readonly>
+                <button onclick="copyLink()"><i class="fas fa-copy"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-section">
+            <div class="sidebar-link active" onclick="goHome()" data-page="home">
+                <i class="fas fa-home"></i><span>Home</span>
+            </div>
+            <div class="sidebar-link" onclick="showTrending()" data-page="trending">
+                <i class="fas fa-fire"></i><span>Trending</span>
+            </div>
+            <div class="sidebar-link" onclick="showLive()" data-page="live">
+                <i class="fas fa-broadcast-tower"></i><span>Live</span>
+            </div>
+            <div class="sidebar-link" onclick="showExplore('music')" data-page="explore">
+                <i class="fas fa-compass"></i><span>Explore</span>
+            </div>
+        </div>
+        <hr>
+        <div class="sidebar-section">
+            <div class="sidebar-link" id="myChannelLink" onclick="showMyChannel()" style="display: none;">
+                <i class="fas fa-user"></i><span>Your Channel</span>
+            </div>
+            <div class="sidebar-link" onclick="showHistory()"><i class="fas fa-history"></i><span>History</span></div>
+            <div class="sidebar-link" onclick="showMyVideos()"><i class="fas fa-play-circle"></i><span>My Videos</span></div>
+            <div class="sidebar-link" onclick="showLikedVideos()"><i class="fas fa-thumbs-up"></i><span>Liked Videos</span></div>
+            <div class="sidebar-link" onclick="showPlaylists()"><i class="fas fa-list"></i><span>Playlists</span></div>
+        </div>
+        <hr>
+        <div class="sidebar-section">
+            <div class="sidebar-title">Explore</div>
+            <div class="sidebar-link" onclick="showExplore('music')"><i class="fas fa-music"></i><span>Music</span></div>
+            <div class="sidebar-link" onclick="showExplore('gaming')"><i class="fas fa-gamepad"></i><span>Gaming</span></div>
+            <div class="sidebar-link" onclick="showExplore('news')"><i class="fas fa-newspaper"></i><span>News</span></div>
+            <div class="sidebar-link" onclick="showExplore('sports')"><i class="fas fa-trophy"></i><span>Sports</span></div>
+            <div class="sidebar-link" onclick="showExplore('learning')"><i class="fas fa-graduation-cap"></i><span>Learning</span></div>
+            <div class="sidebar-link" onclick="showExplore('fashion')"><i class="fas fa-tshirt"></i><span>Fashion & Beauty</span></div>
+        </div>
+        <hr>
+        <div class="sidebar-section">
+            <div class="sidebar-link" onclick="showSettings()"><i class="fas fa-cog"></i><span>Settings</span></div>
+            <div class="sidebar-link" onclick="showReport()"><i class="fas fa-flag"></i><span>Report History</span></div>
+            <div class="sidebar-link" onclick="toggleTheme()"><i class="fas fa-moon" id="sidebarThemeIcon"></i><span>Dark Mode</span></div>
+        </div>
+    </aside>
+
+    <!-- Main Content - Home -->
+    <main class="main-content home-page" id="homePage">
+        <div class="categories" id="categories">
+            <button class="category active" onclick="setCategory('all')">All</button>
+            <button class="category" onclick="setCategory('gaming')">Gaming</button>
+            <button class="category" onclick="setCategory('music')">Music</button>
+            <button class="category" onclick="setCategory('programming')">Programming</button>
+            <button class="category" onclick="setCategory('sports')">Sports</button>
+            <button class="category" onclick="setCategory('news')">News</button>
+            <button class="category" onclick="setCategory('cooking')">Cooking</button>
+            <button class="category" onclick="setCategory('tech')">Technology</button>
+        </div>
+        <div class="video-grid" id="videoGrid">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading videos...</div>
+        </div>
+    </main>
+
+    <!-- Trending Page -->
+    <main class="main-content" id="trendingPage" style="display: none;">
+        <h2><i class="fas fa-fire"></i> Trending</h2>
+        <div class="video-grid" id="trendingGrid">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </main>
+
+    <!-- Live Page -->
+    <main class="main-content" id="livePage" style="display: none;">
+        <h2><i class="fas fa-broadcast-tower"></i> Live Streams</h2>
+        <div class="video-grid" id="liveGrid">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </main>
+
+    <!-- Explore Page -->
+    <main class="main-content" id="explorePage" style="display: none;">
+        <h2 id="exploreTitle"><i class="fas fa-compass"></i> Explore</h2>
+        <div class="explore-categories">
+            <button class="explore-cat" onclick="showExplore('music')"><i class="fas fa-music"></i> Music</button>
+            <button class="explore-cat" onclick="showExplore('gaming')"><i class="fas fa-gamepad"></i> Gaming</button>
+            <button class="explore-cat" onclick="showExplore('news')"><i class="fas fa-newspaper"></i> News</button>
+            <button class="explore-cat" onclick="showExplore('sports')"><i class="fas fa-trophy"></i> Sports</button>
+            <button class="explore-cat" onclick="showExplore('learning')"><i class="fas fa-graduation-cap"></i> Learning</button>
+            <button class="explore-cat" onclick="showExplore('fashion')"><i class="fas fa-tshirt"></i> Fashion</button>
+        </div>
+        <div class="video-grid" id="exploreGrid">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </main>
+
+    <!-- Channel Page -->
+    <main class="main-content" id="channelPage" style="display: none;">
+        <div class="channel-header" id="channelHeader">
+            <div class="channel-banner" id="channelBanner"></div>
+            <div class="channel-info-section">
+                <div class="channel-avatar-large" id="channelAvatar">C</div>
+                <div class="channel-details">
+                    <h1 id="channelName">Channel Name</h1>
+                    <p class="channel-meta" id="channelMeta">@username • 1.2M subscribers • 50 videos</p>
+                    <p class="channel-description" id="channelDescription">Channel description</p>
+                    <div class="channel-actions">
+                        <button class="subscribe-btn" id="channelSubscribeBtn" onclick="toggleChannelSubscribe()">Subscribe</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="channel-tabs">
+            <button class="channel-tab active" onclick="showChannelTab('videos')">Videos</button>
+            <button class="channel-tab" onclick="showChannelTab('playlists')">Playlists</button>
+            <button class="channel-tab" onclick="showChannelTab('community')">Community</button>
+            <button class="channel-tab" onclick="showChannelTab('about')">About</button>
+        </div>
+        <div class="channel-content" id="channelContent">
+            <div class="video-grid" id="channelVideos"></div>
+        </div>
+    </main>
+
+    <!-- List Page (My Videos, History, Liked, Playlists) -->
+    <main class="main-content" id="listPage" style="display: none;">
+        <div class="list-header">
+            <h2 id="listPageTitle">My Videos</h2>
+            <button class="action-btn" id="listActionBtn" onclick="showUploadModal()" style="display: none;">
+                <i class="fas fa-plus"></i> Upload
+            </button>
+        </div>
+        <div class="video-grid" id="listGrid">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </main>
+
+    <!-- Settings Page -->
+    <main class="main-content" id="settingsPage" style="display: none;">
+        <h2><i class="fas fa-cog"></i> Settings</h2>
+        <div class="settings-container">
+            <div class="settings-section">
+                <h3>Account</h3>
+                <div class="setting-item" onclick="showEditProfileModal()">
+                    <i class="fas fa-user"></i>
+                    <div class="setting-info">
+                        <span>Edit Profile</span>
+                        <p>Change your name, email, avatar</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="setting-item" onclick="showEditChannelModal()">
+                    <i class="fas fa-tv"></i>
+                    <div class="setting-info">
+                        <span>Channel Settings</span>
+                        <p>Customize your channel</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>Analytics</h3>
+                <div class="setting-item" onclick="showAnalytics()">
+                    <i class="fas fa-chart-line"></i>
+                    <div class="setting-info">
+                        <span>Watch Analytics</span>
+                        <p>View your watch time and statistics</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="setting-item" onclick="showChannelAnalytics()">
+                    <i class="fas fa-analytics"></i>
+                    <div class="setting-info">
+                        <span>Channel Analytics</span>
+                        <p>Video performance and subscriber stats</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>Appearance</h3>
+                <div class="setting-item" onclick="toggleTheme()">
+                    <i class="fas fa-moon" id="settingsThemeIcon"></i>
+                    <div class="setting-info">
+                        <span>Dark Mode</span>
+                        <p>Toggle dark/light theme</p>
+                    </div>
+                    <i class="fas fa-toggle-on setting-toggle"></i>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>Playback</h3>
+                <div class="setting-item" onclick="showPlaybackSettings()">
+                    <i class="fas fa-speed"></i>
+                    <div class="setting-info">
+                        <span>Default Playback Speed</span>
+                        <p id="currentPlaybackSpeed">1x (Normal)</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="setting-item" onclick="toggleAutoplay()">
+                    <i class="fas fa-play"></i>
+                    <div class="setting-info">
+                        <span>Autoplay</span>
+                        <p id="autoplayStatus">Enabled</p>
+                    </div>
+                    <i class="fas fa-toggle-on setting-toggle" id="autoplayToggle"></i>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>History & Reports</h3>
+                <div class="setting-item" onclick="clearAllHistory()">
+                    <i class="fas fa-history"></i>
+                    <div class="setting-info">
+                        <span>Clear Watch History</span>
+                        <p>Remove all viewing history</p>
+                    </div>
+                    <button class="setting-btn">Clear</button>
+                </div>
+                <div class="setting-item" onclick="showReportHistory()">
+                    <i class="fas fa-flag"></i>
+                    <div class="setting-info">
+                        <span>Report History</span>
+                        <p>View your reported videos</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>Notifications</h3>
+                <div class="setting-item" onclick="toggleNotifications()">
+                    <i class="fas fa-bell"></i>
+                    <div class="setting-info">
+                        <span>Email Notifications</span>
+                        <p id="notifStatus">Enabled</p>
+                    </div>
+                    <i class="fas fa-toggle-on setting-toggle" id="notifToggle"></i>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit Profile Modal -->
+    <div class="modal" id="editProfileModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditProfileModal()">&times;</span>
+            <h2>Edit Profile</h2>
+            <form id="editProfileForm" onsubmit="saveProfile(event)">
+                <div class="form-group">
+                    <label>Avatar</label>
+                    <div class="avatar-upload">
+                        <div class="avatar-preview" id="avatarPreview">U</div>
+                        <input type="file" id="avatarFile" accept="image/*" onchange="previewAvatar(event)">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <input type="text" id="profileUsername" placeholder="Username">
+                </div>
+                <div class="form-group">
+                    <input type="email" id="profileEmail" placeholder="Email">
+                </div>
+                <button type="submit" class="submit-btn">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Channel Modal -->
+    <div class="modal" id="editChannelModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditChannelModal()">&times;</span>
+            <h2>Channel Settings</h2>
+            <form id="editChannelForm" onsubmit="saveChannel(event)">
+                <div class="form-group">
+                    <label>Channel Picture</label>
+                    <div class="channel-avatar-edit">
+                        <div class="channel-avatar-preview" id="channelAvatarPreview">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <label class="avatar-edit-btn">
+                            <i class="fas fa-camera"></i> Change
+                            <input type="file" id="channelAvatarFile" accept="image/*" onchange="previewChannelAvatar(event)" style="display: none;">
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Channel Banner</label>
+                    <div class="banner-upload" id="bannerPreview">
+                        <img id="bannerImagePreview" style="display: none;">
+                        <i class="fas fa-image"></i>
+                        <span>Click to upload banner</span>
+                    </div>
+                    <input type="file" id="bannerFile" accept="image/*" onchange="previewBanner(event)">
+                </div>
+                <div class="form-group">
+                    <textarea id="channelDescription" placeholder="Channel Description"></textarea>
+                </div>
+                <button type="submit" class="submit-btn">Save Channel</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Analytics Modal -->
+    <div class="modal" id="analyticsModal">
+        <div class="modal-content analytics-modal">
+            <span class="close" onclick="closeAnalyticsModal()">&times;</span>
+            <h2><i class="fas fa-chart-line"></i> Your Analytics</h2>
+            <div class="analytics-stats">
+                <div class="stat-card">
+                    <i class="fas fa-clock"></i>
+                    <h3 id="totalWatchTime">0</h3>
+                    <p>Total Watch Time (min)</p>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-play-circle"></i>
+                    <h3 id="videosWatched">0</h3>
+                    <p>Videos Watched</p>
+                </div>
+            </div>
+            <div class="chart-container">
+                <h3>Watch Time by Day</h3>
+                <div id="watchChart"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Channel Analytics Modal -->
+    <div class="modal" id="channelAnalyticsModal">
+        <div class="modal-content analytics-modal">
+            <span class="close" onclick="closeChannelAnalyticsModal()">&times;</span>
+            <h2><i class="fas fa-analytics"></i> Channel Analytics</h2>
+            <div class="analytics-stats">
+                <div class="stat-card">
+                    <i class="fas fa-eye"></i>
+                    <h3 id="channelTotalViews">0</h3>
+                    <p>Total Views</p>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-users"></i>
+                    <h3 id="channelSubscribers">0</h3>
+                    <p>Subscribers</p>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-thumbs-up"></i>
+                    <h3 id="channelLikes">0</h3>
+                    <p>Total Likes</p>
+                </div>
+            </div>
+            <div class="top-videos">
+                <h3>Top Performing Videos</h3>
+                <div id="topVideosList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report History Modal -->
+    <div class="modal" id="reportHistoryModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeReportHistoryModal()">&times;</span>
+            <h2><i class="fas fa-flag"></i> Report History</h2>
+            <div id="reportHistoryList"></div>
+        </div>
+    </div>
+
+    <!-- Report Video Modal -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeReportModal()">&times;</span>
+            <h2>Report Video</h2>
+            <form id="reportForm" onsubmit="submitReport(event)">
+                <div class="form-group">
+                    <select id="reportReason" required>
+                        <option value="">Select a reason</option>
+                        <option value="spam">Spam or misleading</option>
+                        <option value="inappropriate">Inappropriate content</option>
+                        <option value="harassment">Harassment or abuse</option>
+                        <option value="violence">Violence or dangerous content</option>
+                        <option value="copyright">Copyright violation</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <button type="submit" class="submit-btn">Submit Report</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Watch Page -->
+    <div class="watch-page" id="watchPage">
+        <div class="watch-container">
+            <div class="video-player-section">
+                <div class="video-player-wrapper">
+                    <div class="video-player">
+                        <video id="videoPlayer" controls playsinline>
+                            Your browser does not support video.
+                        </video>
+                    </div>
+                    <div class="player-controls-bar">
+                        <button class="player-btn" onclick="toggleTheaterMode()" title="Theater mode"><i class="fas fa-expand"></i></button>
+                        <button class="player-btn" onclick="togglePiP()" title="Picture in Picture"><i class="fas fa-picture-in-picture"></i></button>
+                        <div class="player-speed">
+                            <select onchange="setPlaybackSpeed(this.value)" title="Speed">
+                                <option value="0.5">0.5x</option>
+                                <option value="0.75">0.75x</option>
+                                <option value="1" selected>1x</option>
+                                <option value="1.25">1.25x</option>
+                                <option value="1.5">1.5x</option>
+                                <option value="2">2x</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <h1 class="watch-title" id="watchTitle"></h1>
+                <div class="watch-meta">
+                    <span id="watchViews"></span> views • <span id="watchDate"></span>
+                </div>
+                <div class="watch-stats">
+                    <div class="stat-item"><i class="fas fa-eye"></i> <span id="realTimeViews">0</span> watching</div>
+                    <div class="stat-item"><i class="fas fa-thumbs-up"></i> <span id="realTimeLikes">0</span></div>
+                </div>
+                <div class="watch-actions">
+                    <div class="action-buttons">
+                        <button class="action-btn" id="likeBtn" onclick="toggleLike()"><i class="far fa-thumbs-up"></i> <span id="likeCount">0</span></button>
+                        <button class="action-btn" id="dislikeBtn" onclick="toggleDislike()"><i class="far fa-thumbs-down"></i> <span id="dislikeCount">0</span></button>
+                        <button class="action-btn" onclick="showShareModal()"><i class="fas fa-share"></i> Share</button>
+                        <button class="action-btn" onclick="showPlaylistModal()"><i class="fas fa-list-plus"></i> Save</button>
+                        <button class="action-btn" onclick="downloadVideo()"><i class="fas fa-download"></i> Download</button>
+                    </div>
+                </div>
+                <div class="channel-section">
+                    <div class="channel-info" onclick="viewChannel()">
+                        <div class="channel-icon" id="watchChannelIcon"></div>
+                        <div class="channel-text">
+                            <h3 id="watchChannelName"></h3>
+                            <p id="channelSubscribers"></p>
+                        </div>
+                    </div>
+                    <button class="subscribe-btn" id="subscribeBtn" onclick="toggleSubscribe()">Subscribe</button>
+                </div>
+                <div class="video-description" id="videoDescriptionBox">
+                    <p id="videoDescription"></p>
+                    <button class="show-more" onclick="toggleDescription()">Show more</button>
+                </div>
+                <div class="comments-section">
+                    <div class="comments-header">
+                        <span id="commentsCount">0</span> Comments
+                    </div>
+                    <div class="comment-form" id="commentForm" style="display: none;">
+                        <div class="comment-avatar" id="commentFormAvatar">U</div>
+                        <input type="text" id="commentInput" placeholder="Add a comment...">
+                        <button onclick="postComment()">Comment</button>
+                    </div>
+                    <div class="login-to-comment" id="loginToComment">
+                        <a href="#" onclick="showAuthModal('login')">Sign in</a> to comment
+                    </div>
+                    <div id="commentsList"></div>
+                </div>
+            </div>
+            <div class="related-videos">
+                <div class="related-title">Related Videos</div>
+                <div id="relatedVideos"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
